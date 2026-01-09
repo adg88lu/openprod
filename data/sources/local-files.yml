@@ -1,0 +1,27 @@
+id: local-files
+name: Local File System
+type: filesystem
+status: active
+
+description: |
+  Local filesystem access for models. Read-only by default.
+  Contains documents, code, and data that models can reference.
+
+path: /app/data/sources/local
+read_only: true
+
+allowed_models:
+  - "*"  # All models can access
+
+tags:
+  - local
+  - filesystem
+  - read-only
+
+metadata:
+  mount_path: /app/data/sources/local
+  access_type: read-only
+  
+created: "2026-01-05"
+updated: "2026-01-05"
+

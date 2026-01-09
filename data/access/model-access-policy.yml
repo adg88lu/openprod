@@ -1,0 +1,32 @@
+# Model Data Access Policy
+# =========================
+# Defines which models can access which data sources
+
+policies:
+  - model_id: qwen2.5-0.5b
+    allowed_sources:
+      - local-files
+      - system-logs
+      - docker-stats
+    access_level: read-only
+    reason: "Meta-model needs system visibility for container management"
+    
+  - model_id: default
+    allowed_sources:
+      - local-files
+    access_level: read-only
+    reason: "Default LLM for general queries"
+
+# Wildcard policy (applies if no specific policy matches)
+wildcard:
+  allowed_sources:
+    - local-files
+  access_level: read-only
+  reason: "Default safe access"
+
+# Audit requirements
+audit:
+  log_all_access: true
+  log_denied_access: true
+  retention_days: 90
+
