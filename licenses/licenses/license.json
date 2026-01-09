@@ -1,0 +1,6 @@
+{
+  "valid": true,
+  "expires": "2025-12-31",
+  "features": ["models", "apps", "terminal"],
+  "user": "demo-user"
+}

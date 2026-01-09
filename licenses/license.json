@@ -1,0 +1,26 @@
+{
+  "valid": true,
+  "expires": "2026-12-31",
+  "features": [
+    "models",
+    "apps",
+    "terminal",
+    "custom_models",
+    "workflows",
+    "meta_model"
+  ],
+  "users": [
+    {
+      "username": "Admin00000001",
+      "password_hash": "$2b$12$52EYmXvNKRhcyGV2likA.O1nDUXRYj/qtsG0.vpfeVW0hH8hEBoxe",
+      "role": "admin",
+      "access_level": "admin",
+      "permissions": [
+        "*"
+      ],
+      "created": "2026-01-05T20:50:45.332953"
+    }
+  ],
+  "organization": "LBdanton",
+  "license_type": "enterprise"
+}

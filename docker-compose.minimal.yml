@@ -1,0 +1,207 @@
+# LocalManager - Minimal Stack
+# ==============================
+# This is the default startup configuration.
+# Includes ONLY: Frontend, Backend, Meta-Model (always-on), n8n
+#
+# For full observability stack, use: docker-compose.yml
+
+services:
+  # Frontend - Next.js UI
+  frontend:
+    image: localmanager-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    pull_policy: missing
+    container_name: localmanager-frontend
+    ports: ["3000:3000"]
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5001
+      - NEXT_PUBLIC_WS_URL=ws://localhost:5001
+      - API_URL=http://host.docker.internal:5001
+      - CHOKIDAR_USEPOLLING=1
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./frontend:/app
+      - /app/.next
+      - /app/node_modules
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks: [localmanager-network]
+    labels:
+      - "lb.ai.type=frontend"
+      - "lb.ai.managed-by=localmanager"
+
+  # Code Agent - Programming AI (qwen 0.5b for now) - ALWAYS RUNNING
+  code-agent:
+    build:
+      context: ./code-agent-container
+      dockerfile: Dockerfile
+    image: localmanager-code-agent:latest
+    container_name: localmanager-code-agent
+    pull_policy: missing
+    ports: ["9100:9100"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # Docker access for creating containers
+      - ./models/files:/models:ro  # Use local models folder
+    environment:
+      - MODEL_PATH=/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      - CODE_AGENT=true
+      - AUTO_START=true
+    command: >
+      --host 0.0.0.0
+      --port 9100
+      --model /models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      --ctx-size 8192
+      --threads 8
+      --n-predict 2048
+    networks: [localmanager-network]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9100/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    labels:
+      - "lb.ai.code-agent=true"
+      - "lb.ai.auto-start=true"
+      - "lb.ai.type=programming"
+      - "lb.ai.model_id=qwen2.5-0.5b"
+      - "lb.ai.managed-by=localmanager"
+      - "lb.ai.always-on=true"
+      - "lb.ai.purpose=coding-and-containers"
+
+  # Meta-Model - Always-On Background AI (qwen 0.5b)
+  meta-model:
+    build:
+      context: ./meta-model-container
+      dockerfile: Dockerfile
+    image: localmanager-meta-model:latest
+    container_name: localmanager-meta-model
+    pull_policy: missing
+    ports: ["8082:8082"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # Read-only Docker access
+      - ./models/files:/models:ro  # Local models folder (read-only)
+    environment:
+      - MODEL_PATH=/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      - META_MODEL=true
+      - AUTO_START=true
+      - META_MODEL_AUTO_START=true
+    command: >
+      --host 0.0.0.0
+      --port 8082
+      --model /models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      --ctx-size 4096
+      --threads 8
+    networks: [localmanager-network]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "lb.ai.meta-model=true"
+      - "lb.ai.auto-start=true"
+      - "lb.ai.type=llm"
+      - "lb.ai.model_id=qwen2.5-0.5b"
+      - "lb.ai.managed-by=localmanager"
+      - "lb.ai.always-on=true"
+
+  # Backend - FastAPI Application
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: localmanager-backend:latest
+    pull_policy: missing
+    container_name: localmanager-backend
+    ports: ["5001:5000"]
+    environment:
+      # Security
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-$(openssl rand -hex 32)}
+      - API_SECRET_KEY=${API_SECRET_KEY:-$(openssl rand -hex 32)}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      
+      # Meta-model settings
+      - META_MODEL_AUTO_START=true
+      - META_MODEL_PATH=/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      - META_MODEL_URL=http://meta-model:8082
+      
+      # Default LLM endpoint
+      - LLAMA_SERVER_ENABLED=true
+      - LLAMA_SERVER_URL=http://meta-model:8082
+      
+      # CORS and origins (localhost only for security)
+      - UI_ORIGIN=http://localhost:3000
+      - WS_ORIGIN=http://localhost:3000
+      - ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+      
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=json
+      - ENABLE_REQUEST_ID=true
+      - METRICS_ENABLED=true
+    working_dir: /app
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --log-level info
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro  # Read-only Docker access
+      - ./backend:/app
+      - ./data:/app/data
+      - ./models:/app/models:ro  # Read-only model access
+      - ./licenses:/app/licenses  # License access (needs write for first-time setup)
+    restart: unless-stopped
+    networks: [localmanager-network]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      - "lb.ai.type=backend"
+      - "lb.ai.managed-by=localmanager"
+
+  # n8n - Workflow Automation (separate, not connected to meta-model)
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: localmanager-n8n
+    pull_policy: missing
+    ports: ["5678:5678"]
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USERNAME:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-admin}
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [localmanager-network]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      - "lb.ai.type=workflow"
+      - "lb.ai.managed-by=localmanager"
+      - "lb.ai.separate=true"
+
+volumes:
+  n8n_data:
+    driver: local
+    name: localmanager-n8n-data
+
+networks:
+  localmanager-network:
+    driver: bridge
+    name: localmanager-network
+

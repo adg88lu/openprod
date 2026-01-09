@@ -1,0 +1,235 @@
+services:
+  frontend:
+    image: localmanager-frontend:latest
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    pull_policy: missing
+    container_name: localmanager-frontend
+    ports: ["3000:3000"]
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5001
+      - NEXT_PUBLIC_WS_URL=ws://localhost:5001
+      - API_URL=http://host.docker.internal:5001
+      - CHOKIDAR_USEPOLLING=1
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./frontend:/app
+      - /app/.next
+      - /app/node_modules
+    depends_on: [backend]
+    restart: unless-stopped
+    networks: [localmanager-network]
+    profiles: [default]
+
+  # Meta-Model Container - AI that can manage other containers
+  meta-model:
+    image: ghcr.io/ggerganov/llama.cpp:server
+    container_name: localmanager-meta-model
+    pull_policy: missing
+    ports: ["8082:8082"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./models/files:/models:ro
+    environment:
+      - META_MODEL=true
+      - AUTO_START=true
+    command: ["--host", "0.0.0.0", "--port", "8082", "--model", "/models/qwen2.5-0.5b-instruct-q4_k_m.gguf", "--ctx-size", "4096", "--threads", "8"]
+    networks: [localmanager-network]
+    restart: unless-stopped
+    profiles: [default]
+    labels:
+      - "lb.ai.meta-model=true"
+      - "lb.ai.auto-start=true"
+      - "lb.ai.type=llm"
+      - "lb.ai.model_id=qwen2.5-0.5b"
+      - "lb.ai.managed-by=localmanager"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: localmanager-backend:latest
+    pull_policy: missing
+    container_name: localmanager-backend
+    ports: ["5001:5000"]
+    environment:
+      # Core settings
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-change-me-in-production}
+      - API_SECRET_KEY=${API_SECRET_KEY:-change-me-for-encryption}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      
+      # LLM service endpoints
+      - LLAMA_SERVER_ENABLED=true
+      - LLAMA_SERVER_URL=http://host.docker.internal:8081/v1
+      - LMSTUDIO_BASE_URL=http://host.docker.internal:1234/v1
+      
+      # Meta-model settings
+      - META_MODEL_AUTO_START=true
+      - META_MODEL_PATH=/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+      
+      # CORS and origins
+      - UI_ORIGIN=http://localhost:3000
+      - WS_ORIGIN=http://localhost:3000
+      
+      # Logging and observability
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FORMAT=${LOG_FORMAT:-json}
+      - ENABLE_REQUEST_ID=true
+      - METRICS_ENABLED=true
+      
+      # Prometheus push gateway (if needed)
+      - PROMETHEUS_PUSHGATEWAY=http://prometheus:9090
+    working_dir: /app
+    command: uvicorn app:app --host 0.0.0.0 --port 5000 --log-level info
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./backend:/app
+      - ./data:/app/data
+      - ./models:/app/models:ro
+      - ./licenses:/app/licenses:rw
+      - /Users/lukasbormann/Models:/host/Models:ro
+    restart: unless-stopped
+    networks: [localmanager-network]
+    profiles: [default]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "lb.ai.type=backend"
+      - "lb.ai.managed-by=localmanager"
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: localmanager-n8n
+    pull_policy: missing
+    ports: ["5678:5678"]
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=admin
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - N8N_API_KEY=n8n-localmanager-api-key-2026
+      - N8N_DISABLE_PRODUCTION_MAIN_PROCESS=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [localmanager-network]
+    restart: unless-stopped
+    profiles: [default]
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:5678/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    labels:
+      - "lb.ai.type=workflow"
+      - "lb.ai.managed-by=localmanager"
+
+  # Loki for log aggregation
+  loki:
+    image: grafana/loki:latest
+    container_name: localmanager-loki
+    ports: ["3100:3100"]
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki-data:/loki
+      - ./config/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+    networks: [localmanager-network]
+    restart: unless-stopped
+    profiles: [monitoring]
+    labels:
+      - "lb.ai.type=observability"
+      - "lb.ai.component=loki"
+
+  # Fluent Bit for log collection and forwarding
+  fluent-bit:
+    image: fluent/fluent-bit:latest
+    container_name: localmanager-fluent-bit
+    volumes:
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./config/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./config/fluent-bit/parsers.conf:/fluent-bit/etc/parsers.conf:ro
+      - fluent-bit-data:/var/log
+    command: /fluent-bit/bin/fluent-bit -c /fluent-bit/etc/fluent-bit.conf
+    networks: [localmanager-network]
+    restart: unless-stopped
+    profiles: [monitoring]
+    depends_on: [loki]
+    labels:
+      - "lb.ai.type=observability"
+      - "lb.ai.component=fluent-bit"
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: localmanager-prometheus
+    ports: ["9090:9090"]
+    volumes:
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+      - ./observability/prometheus:/etc/prometheus/targets:ro
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.enable-lifecycle'
+    networks: [localmanager-network]
+    restart: unless-stopped
+    profiles: [monitoring]
+    labels:
+      - "lb.ai.type=observability"
+      - "lb.ai.component=prometheus"
+
+  # Grafana for metrics and logs visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: localmanager-grafana
+    ports: ["3001:3000"]
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/dashboards:/etc/grafana/dashboards:ro
+    networks: [localmanager-network]
+    restart: unless-stopped
+    profiles: [monitoring]
+    depends_on:
+      - prometheus
+      - loki
+    labels:
+      - "lb.ai.type=observability"
+      - "lb.ai.component=grafana"
+
+volumes:
+  n8n_data:
+    driver: local
+    name: localmanager-n8n-data
+  prometheus-data:
+    driver: local
+    name: localmanager-prometheus-data
+  grafana-data:
+    driver: local
+    name: localmanager-grafana-data
+  loki-data:
+    driver: local
+    name: localmanager-loki-data
+  fluent-bit-data:
+    driver: local
+    name: localmanager-fluent-bit-data
+
+networks:
+  localmanager-network:
+    driver: bridge
+    name: localmanager-network

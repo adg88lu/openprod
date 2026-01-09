@@ -1,0 +1,16 @@
+{
+  "valid": true,
+  "expires": "2025-12-31",
+  "features": ["models", "apps", "terminal", "custom_models", "workflows"],
+  "users": [
+    {
+      "username": "Admin00000001",
+      "password_hash": "<bcrypt-hashed-password>",
+      "role": "admin",
+      "created": "2024-01-01T00:00:00"
+    }
+  ],
+  "organization": "Your Organization",
+  "license_type": "enterprise"
+}
+
