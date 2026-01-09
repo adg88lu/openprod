@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LBdanton – AI Manager (Lite)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            card: 'rgba(17,25,40,0.6)',
+            cardBorder: 'rgba(255,255,255,0.08)'
+          },
+          boxShadow: {
+            glass: '0 8px 32px rgba(0,0,0,0.35)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root{ color-scheme: dark; }
+    body{ 
+      background: linear-gradient(135deg, #0b1220 0%, #1a1f2e 50%, #0f1419 100%);
+      color:#fff; 
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    
+    /* Background effects */
+    body::before{
+      content:""; position:fixed; inset:-20% -20% auto auto; pointer-events:none;
+      width:1200px; height:600px; background:radial-gradient(600px 300px at 60% -10%, rgba(88,135,255,.18), transparent 60%);
+      z-index:-1;
+    }
+    body::after{
+      content:""; position:fixed; inset:auto auto -20% -20%; pointer-events:none;
+      width:800px; height:400px; background:radial-gradient(400px 200px at 20% 110%, rgba(17,246,255,.10), transparent 60%);
+      z-index:-1;
+    }
+    
+    /* Glass effects */
+    .glass{ 
+      backdrop-filter: blur(18px) !important; 
+      -webkit-backdrop-filter: blur(18px) !important;
+      background: rgba(255,255,255,.06) !important; 
+      border:1px solid rgba(255,255,255,.08) !important; 
+      box-shadow: 0 8px 32px rgba(0,0,0,.35) !important; 
+      border-radius:16px !important; 
+    }
+    
+    .shadow-glass {
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3) !important;
+    }
+    
+    /* Smooth transitions */
+    .transition-all {
+      transition: all 0.3s ease !important;
+    }
+    
+    .hover\:scale-105:hover {
+      transform: scale(1.05) !important;
+    }
+    
+    .hover\:bg-white\/10:hover {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    .hover\:shadow-glass\/50:hover {
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5) !important;
+    }
+    
+    .hover\:scale-\[1\.02\]:hover {
+      transform: scale(1.02) !important;
+    }
+    
+    /* Animations */
+    .animate-pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .5; }
+    }
+    
+    /* Button effects */
+    .btn{ 
+      transition: all .2s ease !important; 
+    }
+    .btn:active{ 
+      transform: scale(.97) !important; 
+    }
+    
+    /* Input focus effects */
+    input:focus {
+      outline: none !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
+    }
+    
+    /* Responsive grid */
+    @media (max-width: 1024px) {
+      .responsive-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+      }
+    }
+    
+    @media (min-width: 1025px) and (max-width: 1400px) {
+      .responsive-grid {
+        grid-template-columns: 18rem 1fr 20rem !important;
+        gap: 1.5rem !important;
+      }
+    }
+    
+    @media (min-width: 1401px) {
+      .responsive-grid {
+        grid-template-columns: 20rem 1fr 24rem !important;
+        gap: 2rem !important;
+      }
+    }
+    
+    /* Ensure glass effects work */
+    * {
+      box-sizing: border-box;
+    }
+
+    /* Custom glow effects */
+    .glow-blue {
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+    }
+
+    /* Status indicators */
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, #3b82f6, #06b6d4);
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    }
+
+    /* Progress bars */
+    .progress-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 2px;
+      animation: pulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="p-4 md:p-6 lg:p-8 min-h-screen">
+    <div class="responsive-grid grid gap-4 md:gap-6 lg:gap-8 h-[90vh]">
+      
+      <!-- Left Sidebar: Previous Projects -->
+      <aside class="glass w-full md:w-80 p-4 md:p-6 h-[90vh] overflow-hidden transition-all duration-300 hover:shadow-glass/50">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="status-indicator animate-pulse"></div>
+          <h3 class="text-lg md:text-xl font-bold text-white/90 tracking-wide">Previous Projects</h3>
+        </div>
+        
+        <div class="group hover:overflow-y-auto overflow-hidden pr-3 h-[calc(90vh-120px)] space-y-2">
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/10 hover:bg-white/15 hover:scale-[1.02] glow-blue">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Project</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Eenocator</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Seme</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Mathcice</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Srotiation</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Lodor Actios</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Cojatt</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Lopentation</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 px-3 md:px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer bg-white/5 hover:bg-white/10 hover:scale-[1.02]">
+            <div class="w-3 h-3 rounded-full bg-white/50"></div>
+            <span class="text-sm font-medium text-white/90">Loords</span>
+            <div class="ml-auto">
+              <span class="text-white/40 text-xs">▾</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Main Content -->
+      <section class="relative flex flex-col items-center justify-center">
+        <div class="glass w-full max-w-[720px] h-[300px] md:h-[420px] flex items-center justify-center mb-6 md:mb-8 rounded-2xl transition-all duration-500 hover:shadow-glass/50 hover:scale-[1.02]">
+          <div class="flex flex-col items-center gap-4 md:gap-6">
+            <!-- LB Logo with glow effect -->
+            <div class="text-4xl md:text-6xl lg:text-8xl font-black tracking-widest glow-blue">
+              <span class="text-white/90 drop-shadow-lg">L</span>
+              <span class="text-white/90 drop-shadow-lg">B</span>
+            </div>
+            <div class="text-xl md:text-2xl lg:text-3xl font-bold text-white/90 tracking-wide">LBdanton</div>
+            <div class="text-xs md:text-sm text-white/60 text-center max-w-xs">
+              AI Management & Workflow Platform
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full max-w-[600px] glass flex items-center px-4 md:px-6 py-3 md:py-4 gap-3 md:gap-4 rounded-2xl transition-all duration-300 hover:shadow-glass/30 hover:scale-[1.02]">
+          <input
+            placeholder="LOCAL AGENT"
+            class="bg-transparent outline-none flex-1 text-white/90 placeholder-white/50 text-base md:text-lg font-medium"
+          />
+          <button class="rounded-full w-10 h-10 md:w-12 md:h-12 glass hover:bg-white/10 transition-all duration-300 flex items-center justify-center hover:scale-110">
+            <span class="text-white/80 text-base md:text-lg">➤</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Workflows -->
+      <aside class="glass w-full md:w-80 p-4 md:p-6 h-[90vh] flex flex-col transition-all duration-300 hover:shadow-glass/50">
+        
+        <!-- Top Status Indicators -->
+        <div class="flex gap-2 md:gap-4 mb-6">
+          <div class="glass px-3 md:px-5 py-2 md:py-3 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-glass/50">
+            <div class="flex items-center gap-2 mb-1">
+              <div class="w-4 h-4 bg-white/60 rounded-full"></div>
+              <div class="text-xs text-white/60 font-medium">API Connections</div>
+            </div>
+            <div class="text-base md:text-lg font-bold text-white/90">07</div>
+            <div class="w-full h-1 bg-white/10 rounded-full mt-2 overflow-hidden">
+              <div class="progress-bar" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="glass px-3 md:px-5 py-2 md:py-3 rounded-xl transition-all duration-300 hover:scale-105 hover:shadow-glass/50">
+            <div class="flex items-center gap-2 mb-1">
+              <div class="w-4 h-4 bg-white/60 rounded-full">⚙️</div>
+              <div class="text-xs text-white/60 font-medium">Model Management</div>
+            </div>
+            <div class="text-base md:text-lg font-bold text-white/90">56</div>
+            <div class="w-full h-1 bg-white/10 rounded-full mt-2 overflow-hidden">
+              <div class="progress-bar" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workflows Section -->
+        <div class="flex items-center gap-3 mb-6">
+          <div class="status-indicator animate-pulse"></div>
+          <h3 class="text-lg md:text-xl font-bold text-white/90 tracking-wide">Workflows</h3>
+        </div>
+
+        <!-- Running Overview Graph -->
+        <div class="glass p-3 md:p-4 mb-4 md:mb-6 rounded-xl">
+          <div class="flex items-center justify-between mb-2 md:mb-3">
+            <div class="text-xs text-white/60 font-medium">Running Overview</div>
+            <div class="text-xs text-white/40">Real Time</div>
+          </div>
+          <div class="w-full h-20 md:h-28 bg-gradient-to-br from-white/10 to-white/5 rounded-xl border border-white/10 relative overflow-hidden">
+            <!-- Graph visualization -->
+            <div class="absolute inset-0 flex items-end justify-between px-2 pb-2">
+              <div class="w-1 bg-blue-400/60 h-16 rounded-full"></div>
+              <div class="w-1 bg-blue-400/40 h-12 rounded-full"></div>
+              <div class="w-1 bg-blue-400/80 h-20 rounded-full"></div>
+              <div class="w-1 bg-blue-400/30 h-8 rounded-full"></div>
+            </div>
+            <!-- Line graph overlay -->
+            <svg class="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path d="M0,80 L25,60 L50,40 L75,20 L100,10" stroke="rgba(59,130,246,0.6)" stroke-width="2" fill="none"/>
+            </svg>
+            <!-- Values on the right -->
+            <div class="absolute right-2 top-2 text-right">
+              <div class="text-xs text-white/60">500.000</div>
+              <div class="text-xs text-white/60">09.000</div>
+              <div class="text-xs text-white/60">105.500</div>
+              <div class="text-xs text-white/40">Real Time</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Workflow List -->
+        <div class="space-y-2 md:space-y-3 overflow-auto flex-1">
+          <details class="group open:glass rounded-xl transition-all duration-300" open>
+            <summary class="list-none cursor-pointer glass px-3 md:px-4 py-2 md:py-3 rounded-xl hover:bg-white/10 transition-all duration-300">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 bg-white/60 rounded-full"></div>
+                  <span class="text-sm font-medium text-white/90">Doriclite</span>
+                </div>
+                <span class="text-white/60 transition-transform duration-300 rotate-180">▾</span>
+              </div>
+            </summary>
+            <div class="px-3 md:px-4 pb-3 md:pb-4 pt-2 md:pt-3 text-sm text-white/80 space-y-2">
+              <div class="flex items-center gap-2 text-xs text-white/60">
+                <span>Status:</span>
+                <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs">Active</span>
+              </div>
+              <div class="text-xs text-white/60">Controls, logs & actions available</div>
+            </div>
+          </details>
+          
+          <details class="group open:glass rounded-xl transition-all duration-300">
+            <summary class="list-none cursor-pointer glass px-3 md:px-4 py-2 md:py-3 rounded-xl hover:bg-white/10 transition-all duration-300">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 bg-white/60 rounded-full"></div>
+                  <span class="text-sm font-medium text-white/90">Foney Niows</span>
+                </div>
+                <span class="text-white/60 transition-transform duration-300">▾</span>
+              </div>
+            </summary>
+            <div class="px-3 md:px-4 pb-3 md:pb-4 pt-2 md:pt-3 text-sm text-white/80 space-y-2">
+              <div class="flex items-center gap-2 text-xs text-white/60">
+                <span>Status:</span>
+                <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs">Active</span>
+              </div>
+              <div class="text-xs text-white/60">Controls, logs & actions available</div>
+            </div>
+          </details>
+          
+          <details class="group open:glass rounded-xl transition-all duration-300">
+            <summary class="list-none cursor-pointer glass px-3 md:px-4 py-2 md:py-3 rounded-xl hover:bg-white/10 transition-all duration-300">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 bg-white/60 rounded-full"></div>
+                  <span class="text-sm font-medium text-white/90">Alcotite</span>
+                </div>
+                <span class="text-white/60 transition-transform duration-300">▾</span>
+              </div>
+            </summary>
+            <div class="px-3 md:px-4 pb-3 md:pb-4 pt-2 md:pt-3 text-sm text-white/80 space-y-2">
+              <div class="flex items-center gap-2 text-xs text-white/60">
+                <span>Status:</span>
+                <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs">Active</span>
+              </div>
+              <div class="text-xs text-white/60">Controls, logs & actions available</div>
+            </div>
+          </details>
+          
+          <details class="group open:glass rounded-xl transition-all duration-300">
+            <summary class="list-none cursor-pointer glass px-3 md:px-4 py-2 md:py-3 rounded-xl hover:bg-white/10 transition-all duration-300">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 bg-white/60 rounded-full"></div>
+                  <span class="text-sm font-medium text-white/90">Volochtert</span>
+                </div>
+                <span class="text-white/60 transition-transform duration-300">▾</span>
+              </div>
+            </summary>
+            <div class="px-3 md:px-4 pb-3 md:pb-4 pt-2 md:pt-3 text-sm text-white/80 space-y-2">
+              <div class="flex items-center gap-2 text-xs text-white/60">
+                <span>Status:</span>
+                <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs">Active</span>
+              </div>
+              <div class="text-xs text-white/60">Controls, logs & actions available</div>
+            </div>
+          </details>
+          
+          <details class="group open:glass rounded-xl transition-all duration-300">
+            <summary class="list-none cursor-pointer glass px-3 md:px-4 py-2 md:py-3 rounded-xl hover:bg-white/10 transition-all duration-300">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-4 h-4 bg-white/60 rounded-full"></div>
+                  <span class="text-sm font-medium text-white/90">Oodiore</span>
+                </div>
+                <span class="text-white/60 transition-transform duration-300">▾</span>
+              </div>
+            </summary>
+            <div class="px-3 md:px-4 pb-3 md:pb-4 pt-2 md:pt-3 text-sm text-white/80 space-y-2">
+              <div class="flex items-center gap-2 text-xs text-white/60">
+                <span>Status:</span>
+                <span class="px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs">Active</span>
+              </div>
+              <div class="text-xs text-white/60">Controls, logs & actions available</div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Submit Button -->
+        <button class="mt-4 md:mt-6 glass px-4 md:px-6 py-3 md:py-4 text-sm font-semibold hover:bg-white/10 transition-all duration-300 rounded-xl hover:scale-105 bg-gradient-to-r from-blue-600 to-cyan-600 text-white">
+          Submit Software Solution Requests
+        </button>
+      </aside>
+    </div>
+  </div>
+</body>
+</html>
